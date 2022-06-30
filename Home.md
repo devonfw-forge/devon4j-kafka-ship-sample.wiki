@@ -2,14 +2,13 @@
 
 The example application consists of two services that communicate through Kafka topics.
 
-The `booking-service` sends newly created/requested bookings to the Kafka `bookings` topic. The `ship-service` listens for incoming events (new bookings). After the `ship-service` receives a booking, it verifies if it is possible to execute the booking. The condition would be that if there are enough containers on the requested ship. If it is, then the booking gets confirmed. Otherwise, it gets rejected. The response, which is visualized as `bookingStatus`, is then sent back to the `bookings` topic and the `booking-service` listen to this topic. Only when the response is consumed, the `bookingStatus` gets updated.
+The `booking-service` sends newly created bookings to the Kafka `bookings` topic. The `ship-service` listens for incoming events (new bookings). After the `ship-service` receives a booking, it verifies if it is possible to execute the booking. The condition is that there are enough available containers on the requested ship. If it is, then the booking gets confirmed. Otherwise, it gets rejected. The response, which is visualized as `bookingStatus`, is then sent back to the `bookings` topic and the `booking-service` listen to this topic. Only when the response is consumed, the `bookingStatus` gets updated.
 
-![](https://i.imgur.com/Bb8c5l1.png)
-
+![](/docs/architecture.png)
 
 There are 3 possible outcomes, which are visualized as `bookingStatus`: `REQUESTED`, `CONFIRMED`, `CANCELED`. The `bookingStatus` of newly requested bookings, which are sent from `booking-service` to `bookings`, is `REQUESTED`. The booking of a ship with enough available containers will result in `CONFIRMED`.
 
-However, there might be some cases when a booking will not be confirmed. If a ship with not enough container is booked, the booking is not possible and hence gives `CANCELED` in the `bookingStatus`. Furthermore, when an already booked ship is damaged, the `ship-service` will then send this new response to Kafka `ship-damaged` topic. Afterwards, the `bookingStatus` is updated to `CANCELED`.
+However, there might be some cases when a booking will not be confirmed. If a ship with not enough containers is booked, the booking is not possible and hence gives `CANCELED` in the `bookingStatus`. Furthermore, when an already booked ship is damaged, the `ship-service` will then send this new response to Kafka `ship-damaged` topic. Afterwards, the `bookingStatus` is updated to `CANCELED`.
 
 ### Implementation
 #### Prerequisites
@@ -19,8 +18,6 @@ The following are the necessary tech stacks that are needed to be installed befo
 
   **OR**
 - Docker images (container that includes both Kafka Message Broker and Zookeeper)
-
-
 
 
 #### Topics Creation
@@ -50,12 +47,12 @@ Within the class, another topic called `shipDamagedTopic` is defined and used to
     }
 ```
 
-The `booking-service` receives events from the `ship-service`. Every booking event contains an `id`, which was set by the `booking-service`. ***(Should this be explained in consuming messages part?)***
+The `booking-service` receives events from the `ship-service`. Every booking event contains an `id`, which was set by the `booking-service`.
 
 
 #### Add new booking (Sending messages):
 
-After topics are created with kafka, the subsequent step is to send messages/data to it. `spring-kafka` simplifies sending messages to topics with the class `KafkaTemplate<K,V>`, which provides methods for sending messages to Kafka topics in a feasible way.
+After the topics are created, the subsequent step is to send messages to it. `spring-kafka` simplifies sending messages to topics with the class `KafkaTemplate<K,V>`, which provides methods for sending messages to Kafka topics in a feasible way.
 
 ```
 private final KafkaTemplate<Long, Object> longTemplate;
@@ -64,7 +61,7 @@ public <T> void sendMessage(String topic, Long key, T message) {
         longTemplate.send(topic, key, message);
     }
 ```
-The `send` API will send the data to the provided topic with the provided key and no partition. It returns a `ListenableFuture` object after a send. The `sendMessage` function is **for example implemented for adding a new booking**, which can be seen in class `BookingComponentBusinessLogic`. The new booking with its own associated id (which is retrieved using `getId()`) and the number of requested containers given by the customer is sent to `bookings` topic with message `booking`.
+The `send` API will send the message to the provided topic with the provided key. It returns a `ListenableFuture` object after a send. The `sendMessage` function is **for example implemented for adding a new booking**, which can be seen in class `BookingComponentBusinessLogic`. The new booking with its own associated id (which is retrieved using `getId()`) and the number of requested containers given by the customer is sent to `bookings` topic with the `booking` as message.
 
 ```
 @Transactional(rollbackFor = {CustomerNotFoundException.class})
@@ -134,7 +131,7 @@ The confirmation is finally consumed by `booking-service`, in which the booking 
 ```
 
 #### Logging
-As logging tool, SLF4J (Simple Logging Facade for Java) is used. It is an abstraction layer for different Java logging frameworks, such as Log4j2 or logback.
+SLF4J (Simple Logging Facade for Java) is used for additional logging. It is an abstraction layer for different Java logging frameworks, such as Log4j2 or logback.
 
 The general pattern (common solution) for accessing loggers by defining logger as static final instance is no longer recommended, as well as defining logger as instance variable (as slf4j.org used to recommend). For example, in `ShipComponentLogic`, the log is declared as static final instance as following:
 
