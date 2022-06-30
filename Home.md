@@ -4,7 +4,7 @@ The example application consists of two services that communicate through Kafka 
 
 The `booking-service` sends newly created bookings to the Kafka `bookings` topic. The `ship-service` listens for incoming events (new bookings). After the `ship-service` receives a booking, it verifies if it is possible to execute the booking. The condition is that there are enough available containers on the requested ship. If it is, then the booking gets confirmed. Otherwise, it gets rejected. The response, which is visualized as `bookingStatus`, is then sent back to the `bookings` topic and the `booking-service` listen to this topic. Only when the response is consumed, the `bookingStatus` gets updated.
 
-![](wiki/docs/architecture.png)
+![architecture](https://raw.github.com/devonfw-forge/devon4j-kafka-ship-sample/master/docs/architecture.png)
 
 There are 3 possible outcomes, which are visualized as `bookingStatus`: `REQUESTED`, `CONFIRMED`, `CANCELED`. The `bookingStatus` of newly requested bookings, which are sent from `booking-service` to `bookings`, is `REQUESTED`. The booking of a ship with enough available containers will result in `CONFIRMED`.
 
